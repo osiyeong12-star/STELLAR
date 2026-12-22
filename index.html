@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#07111f">
+<title>STELLAR — 밤하늘 탐험</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#0c1a2b;--line:#1b3550;--muted:#91a9c2;--cyan:#70d7ff;--gold:#ffd98a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0%,#102b49 0,#07111f 55%);color:#edf6ff;font-family:system-ui,-apple-system,"Noto Sans KR",sans-serif}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;padding:0 22px;border-bottom:1px solid #18304a;background:#07111fdc}
+.brand{font-weight:800;letter-spacing:.22em;font-size:20px}.brand span{color:var(--cyan)}.sub{font-size:12px;color:var(--muted);letter-spacing:.05em}
+main{max-width:1400px;margin:auto;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px}
+.panel{background:#0b1929d9;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px #0003}
+.skyhead{display:flex;justify-content:space-between;align-items:center;padding:14px 17px;border-bottom:1px solid var(--line);gap:10px;flex-wrap:wrap}
+.skyhead strong{font-size:15px}.pill{border:1px solid #284866;color:#a8c4df;padding:6px 10px;border-radius:99px;font-size:12px}
+#sky{display:block;width:100%;height:min(66vh,680px);min-height:390px;background:radial-gradient(ellipse at 50% 40%,#102846,#06101e 75%)}
+.controls{padding:14px 17px;border-top:1px solid var(--line);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input,button{font:inherit}input[type=datetime-local],input[type=search]{background:#081524;border:1px solid #284866;border-radius:9px;color:#eaf5ff;padding:10px}
+input[type=range]{accent-color:var(--cyan);flex:1;min-width:130px}
+button{background:#122b43;color:#eaf5ff;border:1px solid #315574;padding:9px 12px;border-radius:9px;cursor:pointer}
+button.active,button:hover{border-color:var(--cyan);color:var(--cyan)}
+aside{display:flex;flex-direction:column;gap:14px}.section{padding:16px}.section h2{font-size:14px;margin:0 0 12px;color:#cce5fa}
+#search{width:100%;margin-bottom:10px}.object-list{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow:auto}
+.object{display:flex;justify-content:space-between;align-items:center;text-align:left;width:100%;background:#0a1726;border-color:#1c344c}
+.object small{color:var(--muted)}.info{color:var(--muted);font-size:13px;line-height:1.65}.info b{color:#e8f5ff}.detail-name{font-size:21px;font-weight:750;margin-bottom:6px}.metric{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.metric div{background:#081524;border:1px solid #1b3550;border-radius:10px;padding:10px}.metric small{display:block;color:var(--muted);font-size:11px}.metric b{font-size:14px}
+.legend{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:11px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:#fff}
+footer{text-align:center;color:#6f8ba7;font-size:11px;padding:10px 18px 22px}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:10px}#sky{height:55vh;min-height:340px}aside{display:grid;grid-template-columns:1fr 1fr}.detailpanel{grid-column:1/-1}}
+@media(max-width:540px){aside{display:flex}header{padding:0 14px}.sub{display:none}.controls{gap:8px}input[type=datetime-local]{width:100%}}
+</style>
+</head>
+<body>
+<header><div><div class="brand"><span>✦</span> STELLAR</div><div class="sub">YOUR WINDOW TO THE NIGHT SKY</div></div><div class="pill" id="locationLabel">경주 기준 · 직접 수정 가능</div></header>
+<main>
+<section class="panel">
+ <div class="skyhead"><strong>실시간 밤하늘 지도</strong><span class="pill" id="clockLabel">하늘 계산 중…</span></div>
+ <canvas id="sky" aria-label="밤하늘 별자리 지도"></canvas>
+ <div class="controls">
+  <button id="nowBtn">현재 시각</button>
+  <input id="timeInput" type="datetime-local">
+  <button id="playBtn">▶ 시간 흐름</button>
+  <input id="speed" type="range" min="1" max="120" value="20" title="시간 흐름 속도">
+  <span class="pill" id="speedLabel">20분/초</span>
+ </div>
+ <div class="controls legend"><span><i class="dot"></i>별</span><span>✧ 행성</span><span style="color:#70d7ff">— 별자리 선</span><span>방위각 기준 하늘 돔 투영</span></div>
+</section>
+<aside>
+ <section class="panel section">
+  <h2>천체 검색</h2>
+  <input id="search" type="search" placeholder="예: 시리우스, 목성, 베가">
+  <div class="object-list" id="objectList"></div>
+ </section>
+ <section class="panel section">
+  <h2>관측 위치</h2>
+  <div class="info">현재 기본 위치는 경주 부근이야. 관측 위치를 바꾸면 별과 행성의 지평선 기준 위치도 달라져.</div>
+  <div class="metric">
+   <div><small>위도</small><input id="lat" type="number" step=".0001" value="35.8562" style="width:100%;background:transparent;border:0;color:white"></div>
+   <div><small>경도</small><input id="lon" type="number" step=".0001" value="129.2247" style="width:100%;background:transparent;border:0;color:white"></div>
+  </div>
+  <button id="locBtn" style="width:100%;margin-top:10px">위치 적용</button>
+ </section>
+ <section class="panel section detailpanel">
+  <h2>천체 상세 정보</h2>
+  <div id="detail" class="info">지도나 검색 목록에서 천체를 선택해 줘.</div>
+ </section>
+</aside>
+</main>
+<footer>STELLAR 초기 프로토타입 · 행성 위치 계산은 Astronomy Engine을 사용합니다. 별 목록은 대표적인 밝은 별 중심의 축소 카탈로그입니다.</footer>
+<script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+<script>
+(() => {
+const $=id=>document.getElementById(id), canvas=$('sky'),ctx=canvas.getContext('2d');
+let lat=35.8562,lon=129.2247,viewDate=new Date(),playing=false,lastTick=0,selected=null,objects=[];
+const stars=[
+['시리우스','Sirius',6.752,-16.716,-1.46,'큰개자리'],['카노푸스','Canopus',6.399,-52.696,-0.74,'용골자리'],
+['아크투루스','Arcturus',14.261,19.182,-0.05,'목동자리'],['베가','Vega',18.616,38.784,0.03,'거문고자리'],
+['카펠라','Capella',5.278,45.998,0.08,'마차부자리'],['리겔','Rigel',5.243,-8.202,0.13,'오리온자리'],
+['프로키온','Procyon',7.655,5.225,0.34,'작은개자리'],['베텔게우스','Betelgeuse',5.919,7.407,0.42,'오리온자리'],
+['알타이르','Altair',19.846,8.868,0.77,'독수리자리'],['알데바란','Aldebaran',4.599,16.509,0.85,'황소자리'],
+['스피카','Spica',13.420,-11.161,0.98,'처녀자리'],['안타레스','Antares',16.490,-26.432,1.06,'전갈자리'],
+['폴룩스','Pollux',7.755,28.026,1.14,'쌍둥이자리'],['포말하우트','Fomalhaut',22.961,-29.622,1.16,'남쪽물고기자리'],
+['데네브','Deneb',20.690,45.280,1.25,'백조자리'],['레굴루스','Regulus',10.139,11.967,1.35,'사자자리'],
+['카스토르','Castor',7.576,31.888,1.58,'쌍둥이자리'],['벨라트릭스','Bellatrix',5.419,6.350,1.64,'오리온자리'],
+['엘나스','Elnath',5.438,28.608,1.65,'황소자리'],['미자르','Mizar',13.399,54.925,2.23,'큰곰자리'],
+['두베','Dubhe',11.062,61.751,1.79,'큰곰자리'],['메라크','Merak',11.031,56.382,2.37,'큰곰자리']
+];
+const lines=[
+['베텔게우스','벨라트릭스'],['벨라트릭스','리겔'],['리겔','알니타크'],['알니타크','알닐람'],['알닐람','민타카'],['민타카','베텔게우스'],
+['베가','데네브'],['데네브','알타이르'],['알타이르','베가'],
+['두베','메라크']
+];
+const planetNames={Mercury:'수성',Venus:'금성',Mars:'화성',Jupiter:'목성',Saturn:'토성'};
+function sidereal(d){const jd=d.getTime()/86400000+2440587.5,T=(jd-2451545)/36525;let gmst=280.46061837+360.98564736629*(jd-2451545)+.000387933*T*T-T*T*T/38710000;return ((gmst+lon)%360+360)%360;}
+function horiz(raHours,dec,d){const H=((sidereal(d)-raHours*15+540)%360-180)*Math.PI/180,phi=lat*Math.PI/180,dd=dec*Math.PI/180;const alt=Math.asin(Math.sin(phi)*Math.sin(dd)+Math.cos(phi)*Math.cos(dd)*Math.cos(H));const az=Math.atan2(-Math.sin(H)*Math.cos(dd),Math.sin(dd)*Math.cos(phi)-Math.cos(dd)*Math.sin(phi)*Math.cos(H));return {alt:alt*180/Math.PI,az:(az*180/Math.PI+360)%360};}
+function project(az,alt,w,h){const cx=w/2,cy=h*.88,r=Math.min(w*.47,h*.82);const rr=(90-alt)/90*r,a=az*Math.PI/180;return {x:cx+rr*Math.sin(a),y:cy-rr*Math.cos(a)};}
+function resize(){const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);canvas.width=r.width*dpr;canvas.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);draw();}
+function planetData(){const out=[];if(!window.Astronomy)return out;try{const obs=new Astronomy.Observer(lat,lon,0);for(const [body,name] of Object.entries(planetNames)){const eq=Astronomy.Equator(body,viewDate,obs,true,true);const hz=Astronomy.Horizon(viewDate,obs,eq.ra,eq.dec,'normal');out.push({name,eng:body,type:'행성',ra:eq.ra,dec:eq.dec,alt:hz.altitude,az:hz.azimuth,mag:null});}}catch(e){console.warn(e)}return out;}
+function buildObjects(){objects=stars.map(s=>{const p=horiz(s[2],s[3],viewDate);return {name:s[0],eng:s[1],type:'별',ra:s[2],dec:s[3],mag:s[4],constellation:s[5],...p}}).concat(planetData());}
+function draw(){
+ const w=canvas.clientWidth,h=canvas.clientHeight;ctx.clearRect(0,0,w,h);
+ const cx=w/2,cy=h*.88,r=Math.min(w*.47,h*.82);
+ // horizon dome and altitude rings
+ for(let a=0;a<=60;a+=30){const rr=(90-a)/90*r;ctx.beginPath();ctx.arc(cx,cy,rr,Math.PI,Math.PI*2);ctx.strokeStyle=a===0?'#45627d':'#203c58';ctx.lineWidth=1;ctx.stroke();ctx.fillStyle='#7994ad';ctx.font='11px system-ui';ctx.fillText(a+'°',cx+5,cy-rr+13);}
+ ['북','동','남','서'].forEach((t,i)=>{const az=[0,90,180,270][i],p=project(az,0,w,h);ctx.fillStyle='#a9c5df';ctx.font='12px system-ui';ctx.fillText(t,p.x-6,p.y+17)});
+ // subtle background stars
+ for(let i=0;i<90;i++){const x=(i*7919%997)/997*w,y=(i*3571%991)/991*h*.75;ctx.fillStyle=`rgba(180,210,255,${.12+(i%5)*.06})`;ctx.fillRect(x,y,1,1);}
+ buildObjects();
+ const byName=Object.fromEntries(objects.map(o=>[o.name,o]));
+ ctx.strokeStyle='rgba(93,192,255,.48)';ctx.lineWidth=1.2;
+ for(const [a,b] of lines){if(byName[a]&&byName[b]&&byName[a].alt>0&&byName[b].alt>0){const p=project(byName[a].az,byName[a].alt,w,h),q=project(byName[b].az,byName[b].alt,w,h);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();}}
+ for(const o of objects){if(o.alt<=0)continue;const p=project(o.az,o.alt,w,h);const rad=o.type==='행성'?5:Math.max(1.5,4.4-(o.mag+1.5)*.85);
+  ctx.beginPath();ctx.arc(p.x,p.y,rad,0,Math.PI*2);ctx.fillStyle=o.type==='행성'?'#ffd98a':'#e8f4ff';ctx.shadowBlur=o.type==='행성'?13:rad*2;ctx.shadowColor=ctx.fillStyle;ctx.fill();ctx.shadowBlur=0;
+  if(o.type==='행성'||o.mag<.5){ctx.fillStyle=o.type==='행성'?'#ffe6b2':'#c9ddf2';ctx.font='12px system-ui';ctx.fillText(o.name,p.x+8,p.y-7);}
+ }
+ $('clockLabel').textContent=new Intl.DateTimeFormat('ko-KR',{dateStyle:'medium',timeStyle:'short'}).format(viewDate);
+}
+function renderList(){const q=$('search').value.trim().toLowerCase();const shown=objects.filter(o=>(o.name+o.eng+o.type+(o.constellation||'')).toLowerCase().includes(q));$('objectList').innerHTML='';shown.forEach(o=>{const b=document.createElement('button');b.className='object';b.innerHTML=`<span>${o.name}<br><small>${o.eng} · ${o.type}</small></span><small>${o.alt>0?o.alt.toFixed(1)+'°':'지평선 아래'}</small>`;b.onclick=()=>select(o);$('objectList').appendChild(b)});}
+function select(o){selected=o;const d=$('detail');d.innerHTML=`<div class="detail-name">${o.name}</div><div class="info">${o.eng} · ${o.type}</div><div class="metric"><div><small>적경</small><b>${o.ra.toFixed(3)} h</b></div><div><small>적위</small><b>${o.dec.toFixed(2)}°</b></div><div><small>고도</small><b>${o.alt.toFixed(1)}°</b></div><div><small>방위각</small><b>${o.az.toFixed(1)}°</b></div></div><p class="info">${o.constellation?'별자리: '+o.constellation+'<br>':''}${o.mag!==null?'겉보기 등급: '+o.mag+'<br>':''}${o.alt>0?'현재 지평선 위에 있어.':'현재 지평선 아래에 있어.'}</p>`;}
+function syncTime(){const v=$('timeInput').value;if(v)viewDate=new Date(v);draw();renderList();if(selected){const fresh=objects.find(o=>o.name===selected.name);if(fresh)select(fresh);}}
+$('nowBtn').onclick=()=>{viewDate=new Date();$('timeInput').value=toLocal(viewDate);draw();renderList()};
+function toLocal(d){const off=d.getTimezoneOffset();return new Date(d.getTime()-off*60000).toISOString().slice(0,16)}
+$('timeInput').value=toLocal(viewDate);$('timeInput').onchange=syncTime;
+$('playBtn').onclick=()=>{playing=!playing;$('playBtn').textContent=playing?'Ⅱ 일시정지':'▶ 시간 흐름';if(playing)requestAnimationFrame(animate)};
+function animate(t){if(!playing)return;if(lastTick){const mins=Number($('speed').value);viewDate=new Date(viewDate.getTime()+(t-lastTick)*mins*60000/1000);$('timeInput').value=toLocal(viewDate);draw();renderList()}lastTick=t;requestAnimationFrame(animate)}
+$('speed').oninput=()=> $('speedLabel').textContent=$('speed').value+'분/초';
+$('search').oninput=renderList;
+$('locBtn').onclick=()=>{lat=Number($('lat').value);lon=Number($('lon').value);if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){alert('위도는 -90~90, 경도는 -180~180 범위로 입력해 줘.');return}draw();renderList()};
+window.addEventListener('resize',resize);
+if(!window.Astronomy){$('detail').textContent='천문 계산 라이브러리를 불러오지 못했어. 인터넷 연결을 확인한 뒤 새로고침해 줘.';}
+resize();renderList();
+})();
+</script>
+</body></html>
